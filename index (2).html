@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>论坛</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;overflow:hidden;background:#0b1218}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#e6eef5;display:flex;justify-content:center}
+.phone{width:100%;max-width:430px;height:100%;height:100dvh;background:#111a22;position:relative;display:flex;flex-direction:column;overflow:hidden;border-left:1px solid rgba(255,255,255,.05);border-right:1px solid rgba(255,255,255,.05)}
+.topbar{height:56px;display:flex;align-items:center;padding:0 14px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);background:#0f1820;flex-shrink:0}
+.back{color:#5bc6d6;font-size:28px;line-height:1;cursor:pointer;width:28px;user-select:none}
+.topbar h1{font-size:19px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .right-btn{background:#1b3038;color:#7fd6e2;border:none;border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
+.topbar .status{font-size:12px;color:#5d6b75;margin-right:4px}
+.content{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px;padding-bottom:100px}
+.forum-banner{height:70px;margin:-4px -4px 16px;border:1px solid #d13a32;background:linear-gradient(180deg,#7b1d1a,#3a0d0b);display:flex;align-items:center;justify-content:center;border-radius:4px;box-shadow:0 0 18px rgba(200,30,30,.25)}
+.forum-banner span{font-size:34px;font-weight:800;letter-spacing:6px;color:#fff;text-shadow:0 0 10px rgba(255,255,255,.5),2px 2px 0 #000;transform:skewX(-8deg);font-style:italic}
+.group-title{color:#e0604f;font-size:20px;font-weight:700;margin:18px 0 12px 4px;letter-spacing:1px}
+.red-btn{display:block;width:100%;background:linear-gradient(180deg,#b8231f,#8f1714);color:#fff;border:none;border-radius:10px;padding:20px 10px;font-size:21px;font-weight:700;letter-spacing:4px;cursor:pointer;margin-bottom:14px;box-shadow:0 2px 0 #4a0d0b,0 4px 14px rgba(0,0,0,.4);transition:transform .08s}
+.red-btn:active{transform:scale(.98);filter:brightness(1.15)}
+.post-card{background:#1a232c;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px;margin-bottom:12px;cursor:pointer}
+.post-card h3{font-size:15px;line-height:1.55;font-weight:500;white-space:pre-wrap;margin-bottom:10px;color:#e6eef5}
+.post-meta{display:flex;gap:14px;font-size:13px;color:#b8c4cc;align-items:center;flex-wrap:wrap}
+.badge{background:#2a3742;color:#7fd6e2;border-radius:6px;padding:2px 7px;font-size:12px}
+.badge-gold{background:#4a3815;color:#ffd166}
+.rule-card{background:#3a2f1d;border-radius:12px;padding:16px;color:#e8d7a8;line-height:1.85;font-size:15px;margin-bottom:20px}
+.empty-tip{color:#5d6b75;font-size:15px;padding:16px 4px;text-align:center}
+.bottom-action{position:absolute;left:14px;right:14px;bottom:14px;z-index:10}
+.cyan-btn{width:100%;background:#1f7a8c;color:#fff;border:none;border-radius:26px;padding:15px;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(31,122,140,.4)}
+.cyan-btn:active{filter:brightness(1.15)}
+.small-btn{background:#26323d;color:#7fd6e2;border:1px solid rgba(127,214,226,.3);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chat-area{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:12px}
+.chat-notice{text-align:center;color:#5d6b75;font-size:13px;margin-top:12px}
+.bubble{max-width:78%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.5;word-break:break-word}
+.bubble.me{align-self:flex-end;background:#1f7a8c;color:#fff;border-bottom-right-radius:4px}
+.bubble.other{align-self:flex-start;background:#26323d;color:#e6eef5;border-bottom-left-radius:4px}
+.bubble .name{font-size:11px;color:#7fd6e2;margin-bottom:3px;cursor:pointer}
+.chat-input-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0f1820;border-top:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.chat-icon{width:38px;height:38px;border-radius:10px;background:#17323a;display:flex;align-items:center;justify-content:center;color:#59c5d6;font-size:18px;cursor:pointer;flex-shrink:0}
+.chat-input{flex:1;height:40px;border-radius:20px;border:none;padding:0 14px;font-size:15px;background:#fff;color:#111;outline:none;min-width:0}
+.send-btn{background:#1f7a8c;color:#fff;border:none;border-radius:20px;padding:0 18px;height:40px;font-size:15px;cursor:pointer;flex-shrink:0}
+.msg-item{display:flex;align-items:center;gap:14px;cursor:pointer;margin-bottom:14px;background:#1a232c;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.06)}
+.msg-item .plus{width:48px;height:48px;border-radius:12px;background:#1d3b44;display:flex;align-items:center;justify-content:center;color:#7fd6e2;font-size:24px;flex-shrink:0;overflow:hidden}
+.msg-item .plus img{width:100%;height:100%;object-fit:cover}
+.msg-item h4{font-size:16px;color:#e6eef5;font-weight:500;margin-bottom:3px}
+.msg-item p{font-size:12px;color:#6f7f8a}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-mask.show{display:flex}
+.modal{width:100%;max-width:390px;max-height:85vh;display:flex;flex-direction:column;background:#16212b;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;overflow:hidden}
+.modal h3{font-size:17px;margin-bottom:12px;color:#e6eef5;flex-shrink:0}
+.modal input,.modal textarea{width:100%;background:#0d151c;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#e6eef5;padding:10px;font-size:15px;outline:none;font-family:inherit;margin-bottom:10px}
+.modal textarea{height:110px;resize:none}
+.modal-body{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding-right:2px}
+.modal-actions{display:flex;gap:10px;margin-top:10px;flex-shrink:0}
+.modal-actions button{flex:1;padding:11px;border-radius:10px;border:none;font-size:15px;cursor:pointer}
+.btn-cancel{background:#2a3742;color:#b8c4cc}
+.btn-confirm{background:#1f7a8c;color:#fff}
+.page{display:none;flex:1;flex-direction:column;height:100%;min-height:0;overflow:hidden;position:relative}
+.page.active{display:flex}
+.auth-wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding:24px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.auth-box{margin:auto 0;width:100%}
+.auth-wrap h2{text-align:center;color:#e0604f;margin-bottom:12px;font-size:28px;letter-spacing:6px;font-style:italic}
+.auth-tip{text-align:center;color:#8a99a3;font-size:13px;line-height:1.6;margin-bottom:18px}
+.auth-mode-tabs{display:flex;gap:8px;margin-bottom:16px}
+.auth-tab{flex:1;background:#16212b;color:#7f8f9a;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:11px;font-size:14px;cursor:pointer}
+.auth-tab.active{background:#1f7a8c;color:#fff;border-color:#1f7a8c}
+.auth-wrap input{width:100%;background:#0d151c;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:13px;color:#fff;font-size:15px;margin-bottom:12px;outline:none}
+.auth-wrap input::placeholder{color:#5d6b75}
+.auth-wrap .main-auth-btn{width:100%;background:#1f7a8c;color:#fff;border:none;border-radius:10px;padding:13px;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:12px}
+.auth-ready{text-align:center;color:#4ade80;font-size:12px;margin-bottom:14px;line-height:1.5}
+.auth-foot-note{text-align:center;color:#5d6b75;font-size:12px;line-height:1.6;margin-top:10px}
+.balance-card{background:linear-gradient(135deg,#2b1e12,#1a232c);border:1px solid #c9a227;border-radius:14px;padding:20px;text-align:center;margin-bottom:16px}
+.balance-card .num{font-size:38px;font-weight:800;color:#ffd166;text-shadow:0 0 14px rgba(255,209,102,.4)}
+.balance-card .label{font-size:13px;color:#b8a57a;margin-top:4px}
+.item-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item-card{background:#1a232c;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px}
+.item-card .icon{font-size:28px;margin-bottom:6px}
+.item-card h4{font-size:14px;margin-bottom:4px}
+.item-card p{font-size:12px;color:#7f8f9a;margin-bottom:8px;line-height:1.4}
+.rarity-普通{border-color:#4a5a66}
+.rarity-稀有{border-color:#3b82f6}
+.rarity-史诗{border-color:#a855f7}
+.rarity-传说{border-color:#f59e0b;box-shadow:0 0 12px rgba(245,158,11,.2)}
+.log-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.log-item .plus{color:#4ade80}
+.log-item .minus{color:#f87171}
+.profile-avatar{width:86px;height:86px;border-radius:50%;background:#0d151c;border:3px solid #1f7a8c;display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden;margin:0 auto 10px}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 12px}
+.avatar-preset{width:40px;height:40px;border-radius:50%;background:#1a232c;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+.profile-field{margin-bottom:12px}
+.profile-field label{display:block;font-size:13px;color:#7fd6e2;margin-bottom:6px}
+.profile-field input,.profile-field textarea{width:100%;background:#0d151c;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#e6eef5;padding:11px;font-size:15px;outline:none;font-family:inherit}
+.profile-field textarea{height:80px;resize:none}
+.upload-btn{display:block;width:100%;background:#26323d;color:#7fd6e2;border:1px solid rgba(127,214,226,.3);border-radius:10px;padding:11px;font-size:14px;cursor:pointer;text-align:center;margin-bottom:8px}
+.avatar-colors{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;justify-content:center}
+.color-dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.color-dot.active{border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.wheel-wrap{padding:14px 14px 100px;display:flex;flex-direction:column;align-items:center}
+.wheel-card{width:100%;background:#131b2e;border:1px solid rgba(125,211,252,.18);border-radius:12px;padding:18px 14px 16px;display:flex;flex-direction:column;align-items:center;margin-bottom:14px;box-shadow:0 0 24px rgba(56,189,248,.08)}
+.wheel-stage{position:relative;width:300px;height:300px;max-width:78vw;max-height:78vw;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.wheel-pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid #38bdf8;filter:drop-shadow(0 0 6px rgba(56,189,248,.8));z-index:5}
+.wheel-canvas{width:100%;height:100%;display:block;transform:rotate(0deg);will-change:transform}
+.wheel-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:#0f172a;border:5px solid #38bdf8;box-shadow:0 0 0 4px #080d1a,0 0 18px rgba(56,189,248,.45);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#7dd3fc;letter-spacing:2px;z-index:4;cursor:pointer;user-select:none}
+.wheel-desc{text-align:center;color:#8fa3c4;font-size:13px;line-height:1.7;max-width:320px}
+.bet-title{width:100%;color:#38bdf8;font-size:16px;margin:4px 0 12px 2px;font-weight:600}
+.bet-grid{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.bet-btn{background:#172238;border:1px solid #2a3b5c;color:#e6eef5;border-radius:12px;padding:15px 6px;font-size:17px;font-weight:700;cursor:pointer}
+.bet-btn.active{background:#1e2d4d;border-color:#38bdf8;color:#7dd3fc;box-shadow:0 0 12px rgba(56,189,248,.35)}
+.spin-main-btn{width:100%;background:linear-gradient(180deg,#0ea5e9,#0369a1);color:#fff;border:none;border-radius:26px;padding:16px;font-size:18px;font-weight:700;letter-spacing:2px;cursor:pointer;box-shadow:0 4px 16px rgba(14,165,233,.35);margin-bottom:10px}
+.spin-main-btn:disabled{opacity:.55;cursor:not-allowed}
+.wheel-balance{font-size:13px;color:#8fa3c4;margin-bottom:8px}
+.wheel-balance b{color:#fbbf24;font-size:16px}
+.wheel-history{width:100%;margin-top:8px}
+.wheel-history-item{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#b8c4cc}
+.wheel-history-item .win{color:#4ade80;font-weight:600}
+.wheel-history-item .lose{color:#f87171}
+.tabbar{height:58px;background:#0c141b;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-around;flex-shrink:0;z-index:40}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#657683;font-size:11px;cursor:pointer;height:100%;user-select:none}
+.tab-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+.tab-item.active{color:#4ec5d6}
+.rp-bubble{max-width:88%;display:flex}
+.rp-bubble.me{align-self:flex-end}
+.rp-bubble.other{align-self:flex-start}
+.rp-card{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#c62828,#7f1010);border:1px solid #f4c95d;border-radius:12px;padding:10px 12px;min-width:210px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.rp-left{font-size:30px;flex-shrink:0}
+.rp-mid{flex:1;min-width:0}
+.rp-wish{color:#ffe8b0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-sub{color:rgba(255,255,255,.75);font-size:11px;margin-top:2px}
+.rp-status{color:#ffd166;font-size:12px;margin-top:4px}
+#error-box{position:fixed;left:10px;right:10px;bottom:10px;background:#5a1414;color:#fff;padding:10px;border-radius:8px;font-size:12px;display:none;z-index:999;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- 登录/注册：已移除所有测试账号/AI假人 -->
+  <div class="page active" id="page-auth">
+    <div class="auth-wrap">
+      <div class="auth-box">
+        <h2>论 坛</h2>
+        <div class="auth-tip">新账号填写昵称、QQ 邮箱并设置密码；已注册账号用邮箱 + 密码登录。</div>
+        <div class="auth-mode-tabs">
+          <button id="tab-register" class="auth-tab active" onclick="setAuthMode('register')">新账号注册</button>
+          <button id="tab-login" class="auth-tab" onclick="setAuthMode('login')">已注册登录</button>
+        </div>
+        <input id="auth-nickname" placeholder="昵称（新账号填写）">
+        <input id="auth-email" type="email" placeholder="QQ邮箱（如 123456@qq.com）" autocomplete="username">
+        <input id="auth-password" type="password" placeholder="密码" autocomplete="current-password">
+        <button id="auth-btn" class="main-auth-btn" onclick="doAuth()">注册并进入</button>
+        <div class="auth-ready" id="auth-ready">正在初始化…</div>
+        <div class="auth-foot-note">论坛内只显示真实注册的用户，没有预设账号或机器人。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-home">
+    <div class="content">
+      <div class="forum-banner"><span>论坛</span></div>
+      <div class="group-title">公告</div>
+      <button class="red-btn" onclick="go('notice')">系统公告</button>
+      <div class="group-title">讨论</div>
+      <button class="red-btn" onclick="go('dungeon')">副本交流</button>
+      <button class="red-btn" onclick="go('team')">组队招募</button>
+      <button class="red-btn" onclick="go('chat')">闲聊潜水</button>
+      <button class="red-btn" onclick="go('messages')">好友系统</button>
+      <div class="group-title">攻略</div>
+      <button class="red-btn" onclick="go('guide')">通关攻略</button>
+      <button class="red-btn" onclick="go('career')">职业测评</button>
+      <button class="red-btn" onclick="go('skill')">技能解析</button>
+      <div class="group-title">悬赏</div>
+      <button class="red-btn" onclick="go('bounty')">任务发布</button>
+      <button class="red-btn" onclick="go('wheel')">转盘游戏</button>
+      <button class="red-btn" onclick="go('itemtrade')">道具交易</button>
+      <button class="red-btn" onclick="go('profile')">个人信息</button>
+      <button class="red-btn" onclick="go('points')">论坛点数系统</button>
+      <button class="red-btn" onclick="go('blackmarket')">欺诈商城</button>
+      <button class="red-btn" onclick="go('bag')">我的背包</button>
+      <button class="red-btn" onclick="go('playertrade')">玩家交易</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-notice">
+    <div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>公告</h1></div>
+    <div class="content">
+      <div class="rule-card">置顶 · 论坛规则<br>本论坛只有四个板块：公告、讨论、攻略、悬赏。<br>一、不得人身攻击<br>二、不得散播谣言<br>三、不得发布无关信息</div>
+      <div id="list-notice"></div>
+    </div>
+    <div class="bottom-action"><button class="cyan-btn" onclick="openPost('公告')">发帖</button></div>
+  </div>
+
+  <div class="page" id="page-dungeon"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>副本</h1></div><div class="content" id="list-dungeon"></div><div class="bottom-action"><button class="cyan-btn" onclick="openPost('副本')">发帖</button></div></div>
+  <div class="page" id="page-team"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>组队招募</h1></div><div class="content" id="list-team"></div><div class="bottom-action"><button class="cyan-btn" onclick="openPost('组队')">发布招募</button></div></div>
+  <div class="page" id="page-guide"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>攻略</h1></div><div class="content" id="list-guide"></div><div class="bottom-action"><button class="cyan-btn" onclick="openPost('攻略')">发帖</button></div></div>
+  <div class="page" id="page-career"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>职业测评</h1></div><div class="content" id="list-career"></div><div class="bottom-action"><button class="cyan-btn" onclick="openPost('职业测评')">发帖</button></div></div>
+  <div class="page" id="page-skill"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>技能解析</h1></div><div class="content" id="list-skill"></div><div class="bottom-action"><button class="cyan-btn" onclick="openPost('技能解析')">发帖</button></div></div>
+  <div class="page" id="page-bounty"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>悬赏</h1></div><div class="content" id="list-bounty"></div><div class="bottom-action"><button class="cyan-btn" onclick="openPost('悬赏')">发布悬赏 / 挂单</button></div></div>
+
+  <div class="page" id="page-wheel">
+    <div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>转盘游戏</h1><button class="right-btn" onclick="resetWheelVisual()">↻ 刷新</button></div>
+    <div class="content wheel-wrap">
+      <div class="wheel-card">
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <canvas id="wheel-canvas" class="wheel-canvas" width="600" height="600"></canvas>
+          <div class="wheel-center" onclick="spinWheel()">转盘</div>
+        </div>
+        <div class="wheel-desc">8 个奖项交叉排列：谢谢惠顾 40%，回本 40%，双倍 16%，5倍 4%</div>
+      </div>
+      <div class="wheel-balance">当前点数：<b id="wheel-balance-num">0</b></div>
+      <div class="bet-title">选择下注档位</div>
+      <div class="bet-grid" id="bet-grid"></div>
+      <button id="spin-btn" class="spin-main-btn" onclick="spinWheel()">立即转动</button>
+      <div class="wheel-history"><div class="group-title" style="font-size:16px;margin:8px 0 6px 2px">开奖记录</div><div id="wheel-history-list"></div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-chat">
+    <div class="topbar"><div class="back" onclick="go('home')">‹</div><h1 style="color:#e0604f">闲聊潜水</h1><span class="status" id="conn-status">已连接</span><button class="right-btn" onclick="openMembers()">成员</button></div>
+    <div class="chat-area" id="chat-area"></div>
+    <div class="chat-input-bar">
+      <div class="chat-icon" title="转账" onclick="openTransferModal()">💸</div>
+      <div class="chat-icon" title="发红包" onclick="openRedPacketModal()">🧧</div>
+      <input class="chat-input" id="chat-input" placeholder="说点什么..." onkeydown="if(event.key==='Enter')sendChat('public')">
+      <button class="send-btn" onclick="sendChat('public')">发送</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-messages"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>好友</h1></div><div class="content" id="messages-content"></div></div>
+
+  <div class="page" id="page-room">
+    <div class="topbar"><div class="back" onclick="go('messages')">‹</div><h1 id="room-title">聊天</h1></div>
+    <div class="chat-area" id="room-chat-area"></div>
+    <div class="chat-input-bar">
+      <input class="chat-input" id="room-chat-input" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendRoomChat()">
+      <button class="send-btn" onclick="sendRoomChat()">发送</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-itemtrade"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>道具交易</h1><button class="right-btn" onclick="openSellItem()">挂单</button></div><div class="content" id="itemtrade-list"></div></div>
+  <div class="page" id="page-profile"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>个人信息</h1><button class="right-btn" onclick="logout()">退出</button></div><div class="content" id="profile-content"></div></div>
+  <div class="page" id="page-points"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>论坛点数系统</h1></div><div class="content" id="points-content"></div></div>
+  <div class="page" id="page-blackmarket"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>欺诈商城</h1></div><div class="content" id="blackmarket-content"></div></div>
+  <div class="page" id="page-bag"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>我的背包</h1></div><div class="content" id="bag-content"></div></div>
+  <div class="page" id="page-playertrade"><div class="topbar"><div class="back" onclick="go('home')">‹</div><h1>玩家交易</h1><button class="right-btn" onclick="openPlayerTrade()">发布</button></div><div class="content" id="playertrade-list"></div></div>
+
+  <div class="tabbar" id="tabbar" style="display:none">
+    <div class="tab-item" data-tab="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21H3z"/></svg><span>首页</span></div>
+    <div class="tab-item" data-tab="chat" onclick="go('chat')"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 16 0z"/></svg><span>论坛聊天室</span></div>
+    <div class="tab-item" data-tab="wheel" onclick="go('wheel')"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M8 8a4 4 0 0 1 8 0"/></svg><span>转盘游戏</span></div>
+    <div class="tab-item" data-tab="messages" onclick="go('messages')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M21 20a5 5 0 0 0-5-5"/></svg><span>好友</span></div>
+    <div class="tab-item" data-tab="profile" onclick="go('profile')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>我的</span></div>
+  </div>
+
+</div>
+
+<div class="modal-mask" id="post-modal"><div class="modal"><h3 id="modal-title">发帖</h3><input id="post-title" placeholder="标题（可选）"><textarea id="post-content" placeholder="写点什么…"></textarea><input id="post-bounty" type="number" placeholder="悬赏点数（仅悬赏板块生效）" style="display:none"><div class="modal-actions"><button class="btn-cancel" onclick="closeModal('post-modal')">取消</button><button class="btn-confirm" onclick="submitPost()">发布</button></div></div></div>
+<div class="modal-mask" id="detail-modal"><div class="modal"><h3 id="detail-title">帖子详情</h3><div class="modal-body" id="detail-body"></div><div style="display:flex;gap:8px;margin-top:10px"><input id="comment-input" placeholder="写评论..." style="flex:1;margin-bottom:0"><button class="small-btn" onclick="submitComment()">发送</button></div></div></div>
+<div class="modal-mask" id="common-modal"><div class="modal"><h3 id="common-title">提示</h3><div class="modal-body" id="common-body"></div><div class="modal-actions"><button class="btn-cancel" onclick="closeModal('common-modal')">关闭</button></div></div></div>
+<div id="error-box"></div>
+
+<script>
+// ================= 多人联机配置：填你自己的 Supabase =================
+const SUPABASE_URL = 'https://wkhzndoofdtjzkxzrglg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_4wvhEmc3-7S3v17rkhJxhQ_GVrHHZ10';
+
+const ONLINE_MODE = !SUPABASE_URL.includes('YOUR_') && !SUPABASE_ANON_KEY.includes('YOUR_') && !!window.supabase;
+let sb = null;
+if(ONLINE_MODE){
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+function showError(msg){
+  const box = document.getElementById('error-box');
+  if(box){ box.style.display='block'; box.textContent='脚本错误：'+msg; }
+}
+window.onerror=function(msg,src,line){ showError(msg+' (line '+line+')'); };
+
+const mem={};
+let storageBroken=false;
+const store={
+  get(k){
+    if(storageBroken && (k in mem)) return mem[k];
+    try{ const v=localStorage.getItem(k); return v!==null?v:(mem[k]??null); }
+    catch(e){ return mem[k]??null; }
+  },
+  set(k,v){
+    mem[k]=v;
+    try{ localStorage.setItem(k,v); return true; }
+    catch(e){ storageBroken=true; return false; }
+  },
+  remove(k){
+    delete mem[k];
+    try{ localStorage.removeItem(k); }catch(e){}
+  }
+};
+
+const DB_KEY='forum_db_v11_clean_no_ai';
+let bc=null;
+try{ if('BroadcastChannel' in window) bc=new BroadcastChannel('forum_rt_v11'); }catch(e){}
+
+// 全新空数据库：没有任何预设用户、帖子、聊天记录、AI假人
+function defaultDB(){
+  return {
+    users:[],
+    posts:[],
+    messages:[],
+    rooms:[],
+    market:[],
+    playerTrades:[],
+    logs:[],
+    wheelHistory:[]
+  };
+}
+
+const FAKE_IDS = new Set(['u_1','u_2']);
+
+function normalizeDB(d){
+  const base=defaultDB();
+  if(!d || typeof d!=='object') return base;
+  const out={...base,...d};
+  ['users','posts','messages','rooms','market','playerTrades','logs','wheelHistory'].forEach(k=>{
+    if(!Array.isArray(out[k])) out[k]=base[k];
+  });
+
+  // 清掉旧版预设假账号及它们产生的数据
+  out.users = out.users.filter(u=>u && u.id && !FAKE_IDS.has(u.id)).map(u=>({
+    ...u,
+    job:u.job||u.title||'见习冒险者',
+    title:u.title||u.job||'见习冒险者',
+    avatar:u.avatar||'👤',
+    friends:Array.isArray(u.friends)?u.friends.filter(id=>!FAKE_IDS.has(id)):[],
+    inventory:Array.isArray(u.inventory)?u.inventory:[]
+  }));
+
+  const validIds = new Set(out.users.map(u=>u.id));
+
+  out.posts = out.posts.filter(p=>p && p.authorId && validIds.has(p.authorId) && !FAKE_IDS.has(p.authorId)).map(p=>({
+    ...p,
+    likes:Array.isArray(p.likes)?p.likes.filter(id=>validIds.has(id)&&!FAKE_IDS.has(id)):[],
+    comments:Array.isArray(p.comments)?p.comments.filter(c=>c && validIds.has(c.authorId)&&!FAKE_IDS.has(c.authorId)):[]
+  }));
+
+  out.messages = out.messages.filter(m=>m && m.authorId && validIds.has(m.authorId) && !FAKE_IDS.has(m.authorId)).map(m=>{
+    if(m.type==='redpacket'){
+      m.claims = Array.isArray(m.claims)?m.claims.filter(c=>validIds.has(c.userId)&&!FAKE_IDS.has(c.userId)):[];
+    }
+    return m;
+  });
+
+  out.rooms = out.rooms.filter(r=>r && Array.isArray(r.members)).map(r=>({
+    ...r,
+    members:r.members.filter(id=>validIds.has(id)&&!FAKE_IDS.has(id))
+  })).filter(r=>r.members.length>0);
+
+  out.market = out.market.filter(m=>m && m.sellerId && validIds.has(m.sellerId) && !FAKE_IDS.has(m.sellerId));
+  out.playerTrades = out.playerTrades.filter(pt=>pt && pt.authorId && validIds.has(pt.authorId) && !FAKE_IDS.has(pt.authorId));
+  out.logs = out.logs.filter(l=>l && l.userId && validIds.has(l.userId) && !FAKE_IDS.has(l.userId));
+  out.wheelHistory = out.wheelHistory.filter(h=>h && h.authorId && validIds.has(h.authorId) && !FAKE_IDS.has(h.authorId));
+
+  return out;
+}
+
+function mergeLocalUsers(remoteDB, localDB){
+  if(!localDB || !Array.isArray(localDB.users)) return remoteDB;
+  const ids=new Set(remoteDB.users.map(u=>u.id));
+  localDB.users.forEach(u=>{
+    if(u && u.id && !FAKE_IDS.has(u.id) && !ids.has(u.id)){
+      remoteDB.users.push(u);
+      ids.add(u.id);
+    }
+  });
+  return remoteDB;
+}
+
+let db=loadDB();
+let currentUser=null;
+
+function loadDB(){
+  try{
+    const raw=store.get(DB_KEY);
+    if(!raw){ const d=defaultDB(); store.set(DB_KEY,JSON.stringify(d)); return d; }
+    return normalizeDB(JSON.parse(raw));
+  }catch(e){
+    const d=defaultDB(); store.set(DB_KEY,JSON.stringify(d)); return d;
+  }
+}
+
+let remoteSaveTimer=null;
+let lastRemoteJson='';
+let remoteApplying=false;
+let remoteSaving=false;
+let pendingRemoteSave=false;
+
+async function flushRemoteSave(){
+  if(!ONLINE_MODE || !sb) return;
+  if(remoteApplying) return;
+  if(remoteSaving){ pendingRemoteSave=true; return; }
+  remoteSaving=true;
+  try{
+    const data=JSON.parse(JSON.stringify(db));
+    data._updatedAt=Date.now()+'_'+Math.random().toString(36).slice(2,6);
+    lastRemoteJson=JSON.stringify(data);
+    await sb.from('forum_state').upsert({id:'main',data,updated_at:new Date().toISOString()});
+  }catch(e){
+    console.warn('云端保存失败',e);
+  }
+  remoteSaving=false;
+  if(pendingRemoteSave){ pendingRemoteSave=false; flushRemoteSave(); }
+}
+
+function queueRemoteSave(){
+  if(!ONLINE_MODE || !sb) return;
+  clearTimeout(remoteSaveTimer);
+  remoteSaveTimer=setTimeout(()=>{ flushRemoteSave(); },80);
+}
+
+function saveDB(broadcast=true){
+  try{
+    const json=JSON.stringify(db);
+    if(json.length>1200000){
+      if(Array.isArray(db.logs)) db.logs=db.logs.slice(0,60);
+      if(Array.isArray(db.wheelHistory)) db.wheelHistory=db.wheelHistory.slice(0,20);
+      if(Array.isArray(db.messages)) db.messages=db.messages.slice(-200);
+    }
+    store.set(DB_KEY,JSON.stringify(db));
+  }catch(e){}
+  try{ if(broadcast && bc && !ONLINE_MODE) bc.postMessage({type:'sync'}); }catch(e){}
+  if(ONLINE_MODE && sb) queueRemoteSave();
+}
+
+function applyRemoteDB(remoteData){
+  if(!remoteData) return;
+  const incoming=JSON.stringify(remoteData);
+  if(incoming===lastRemoteJson || incoming===JSON.stringify(db)) return;
+  remoteApplying=true;
+  let next=normalizeDB(remoteData);
+  next=mergeLocalUsers(next, db);
+  db=next;
+  store.set(DB_KEY,JSON.stringify(db));
+  if(currentUser){
+    currentUser=db.users.find(u=>u.id===currentUser.id)||null;
+    if(!currentUser){
+      store.remove('forum_uid');
+      go('auth');
+    }else if(currentPage!=='profile' && !isSpinning && currentPage!=='auth'){
+      refreshCurrentPage();
+    }
+  }
+  remoteApplying=false;
+}
+
+async function pullOnlineOnce(){
+  if(!ONLINE_MODE || !sb) return;
+  try{
+    const {data}=await sb.from('forum_state').select('data').eq('id','main').single();
+    if(data && data.data) applyRemoteDB(data.data);
+  }catch(e){}
+}
+
+async function initOnline(){
+  if(!ONLINE_MODE || !sb) return;
+  const {data}=await sb.from('forum_state').select('data').eq('id','main').single();
+  if(data && data.data){
+    let next=normalizeDB(data.data);
+    next=mergeLocalUsers(next, db);
+    db=next;
+    store.set(DB_KEY,JSON.stringify(db));
+    // 如果云端还是旧假数据，清理后写回
+    if(JSON.stringify(next)!==JSON.stringify(data.data)){
+      await sb.from('forum_state').upsert({id:'main',data:next,updated_at:new Date().toISOString()});
+    }
+  }else{
+    const initData=defaultDB();
+    await sb.from('forum_state').upsert({id:'main',data:initData,updated_at:new Date().toISOString()});
+    db=initData;
+  }
+  sb.channel('forum-state-rt')
+    .on('postgres_changes',{event:'*',schema:'public',table:'forum_state',filter:'id=eq.main'},payload=>{
+      if(payload.new && payload.new.data) applyRemoteDB(payload.new.data);
+    }).subscribe();
+  setInterval(pullOnlineOnce,3000);
+}
+
+function syncFromStorage(){
+  if(storageBroken || ONLINE_MODE) return;
+  const fresh=loadDB();
+  if(JSON.stringify(fresh)!==JSON.stringify(db)){
+    db=fresh;
+    if(currentUser){
+      currentUser=db.users.find(u=>u.id===currentUser.id)||null;
+      if(!currentUser){
+        store.remove('forum_uid');
+        go('auth');
+      }else if(currentPage!=='profile'){
+        refreshCurrentPage();
+      }
+    }
+  }
+}
+try{ if(bc) bc.onmessage=()=>syncFromStorage(); }catch(e){}
+window.addEventListener('storage',e=>{ if(e.key===DB_KEY && !ONLINE_MODE) syncFromStorage(); });
+
+/* ============ 登录注册 ============ */
+let authMode='register';
+function setAuthMode(mode){
+  authMode=mode;
+  document.getElementById('auth-nickname').style.display=mode==='register'?'block':'none';
+  document.getElementById('auth-btn').textContent=mode==='register'?'注册并进入':'登录';
+  document.getElementById('tab-register').classList.toggle('active',mode==='register');
+  document.getElementById('tab-login').classList.toggle('active',mode==='login');
+}
+function isQQEmail(e){ return /^[1-9]\d{4,11}@qq\.com$/i.test(e.trim()); }
+
+async function doAuth(){
+  const email=document.getElementById('auth-email').value.trim();
+  const pwd=document.getElementById('auth-password').value.trim();
+  const nick=document.getElementById('auth-nickname').value.trim();
+  if(!email||!pwd) return alert('请输入 QQ 邮箱和密码');
+  if(!isQQEmail(email)) return alert('请填写正确的 QQ 邮箱，例如：123456@qq.com');
+  if(authMode==='register'){
+    if(!nick) return alert('请填写昵称');
+    if(pwd.length<3) return alert('密码至少 3 位');
+    if(db.users.some(u=>(u.email||'').toLowerCase()===email.toLowerCase())) return alert('该邮箱已注册，请直接登录');
+    const u={
+      id:'u_'+Date.now()+Math.random().toString(36).slice(2,5),
+      nickname:nick,
+      email,
+      password:pwd,
+      points:50000,
+      bio:'这个人很神秘',
+      job:'见习冒险者',
+      title:'见习冒险者',
+      avatar:'👤',
+      friends:[],
+      inventory:[]
+    };
+    db.users.push(u);
+    saveDB();
+    currentUser=u;
+    store.set('forum_uid',u.id);
+    try{ await flushRemoteSave(); }catch(e){}
+    go('home');
+    if(!ONLINE_MODE && storageBroken) alert('提示：当前环境无法保存本地数据，请用手机浏览器打开，否则下次可能丢失。');
+  }else{
+    const u=db.users.find(x=>(x.email||'').toLowerCase()===email.toLowerCase() && x.password===pwd);
+    if(!u) return alert('邮箱或密码错误。若还没账号，请先点“新账号注册”。');
+    currentUser=u;
+    store.set('forum_uid',u.id);
+    go('home');
+  }
+}
+function logout(){
+  currentUser=null;
+  store.remove('forum_uid');
+  setAuthMode('login');
+  go('auth');
+}
+
+/* ============ 页面导航 ============ */
+const sectionMap={'公告':'notice','副本':'dungeon','组队':'team','攻略':'guide','职业测评':'career','技能解析':'skill','悬赏':'bounty'};
+const tabPages=['home','chat','wheel','messages','profile'];
+let currentPage='home';
+function go(id){
+  currentPage=id;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const t=document.getElementById('page-'+id); if(t) t.classList.add('active');
+  const tb=document.getElementById('tabbar');
+  if(tb) tb.style.display=(currentUser && tabPages.includes(id))?'flex':'none';
+  document.querySelectorAll('.tab-item').forEach(el=>el.classList.toggle('active',el.dataset.tab===id));
+  refreshCurrentPage();
+}
+function refreshCurrentPage(){
+  if(!currentUser) return;
+  if(currentPage==='chat') renderChat('public','chat-area');
+  if(currentPage==='messages') renderMessages();
+  if(currentPage==='room') renderChat(currentRoomId,'room-chat-area');
+  if(currentPage==='itemtrade') renderItemTrade();
+  if(currentPage==='profile') renderProfile();
+  if(currentPage==='points') renderPoints();
+  if(currentPage==='blackmarket') renderBlackMarket();
+  if(currentPage==='bag') renderBag();
+  if(currentPage==='playertrade') renderPlayerTrade();
+  if(currentPage==='wheel') renderWheelPage();
+  if(Object.values(sectionMap).includes(currentPage)) loadPosts(currentPage);
+}
+
+/* ============ 转盘 ============ */
+const WHEEL_SECTORS=[
+  {label:'谢谢惠顾',color:'#1e293b',text:'#94a3b8',weight:20,mult:0},
+  {label:'回本',color:'#0e7490',text:'#f0fdff',weight:20,mult:1},
+  {label:'双倍',color:'#4f46e5',text:'#ffffff',weight:8,mult:2},
+  {label:'5倍',color:'#f59e0b',text:'#271a00',weight:2,mult:5},
+  {label:'谢谢惠顾',color:'#1e293b',text:'#94a3b8',weight:20,mult:0},
+  {label:'回本',color:'#0e7490',text:'#f0fdff',weight:20,mult:1},
+  {label:'双倍',color:'#4f46e5',text:'#ffffff',weight:8,mult:2},
+  {label:'5倍',color:'#f59e0b',text:'#271a00',weight:2,mult:5}
+];
+const BET_LEVELS=[
+  {label:'100',value:100},{label:'1,000',value:1000},{label:'1万',value:10000},
+  {label:'10万',value:100000},{label:'50万',value:500000},{label:'100万',value:1000000},
+  {label:'1000万',value:10000000},{label:'1亿',value:100000000},{label:'5亿',value:500000000}
+];
+let selectedBet=100,wheelRotation=0,isSpinning=false,wheelCanvasDrawn=false;
+
+function drawWheelCanvas(){
+  const canvas=document.getElementById('wheel-canvas'); if(!canvas) return;
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,outerR=W/2-6,R=outerR-12;
+  ctx.clearRect(0,0,W,H);
+  ctx.beginPath(); ctx.arc(cx,cy,outerR,0,Math.PI*2); ctx.fillStyle='#0b1020'; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,outerR-5,0,Math.PI*2); ctx.strokeStyle='#38bdf8'; ctx.lineWidth=8; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx,cy,R+2,0,Math.PI*2); ctx.strokeStyle='#080d1a'; ctx.lineWidth=3; ctx.stroke();
+  const n=WHEEL_SECTORS.length,slice=Math.PI*2/n,startOffset=-Math.PI/2-slice/2;
+  WHEEL_SECTORS.forEach((sec,i)=>{
+    const a0=startOffset+i*slice,a1=a0+slice;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
+    ctx.fillStyle=sec.color; ctx.fill(); ctx.strokeStyle='#0b1020'; ctx.lineWidth=3; ctx.stroke();
+    const mid=a0+slice/2,tx=cx+Math.cos(mid)*(R*0.68),ty=cy+Math.sin(mid)*(R*0.68);
+    ctx.fillStyle=sec.text; ctx.font='bold 28px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(sec.label,tx,ty);
+  });
+  ctx.beginPath(); ctx.arc(cx,cy,66,0,Math.PI*2); ctx.fillStyle='#0f172a'; ctx.fill();
+  ctx.lineWidth=8; ctx.strokeStyle='#38bdf8'; ctx.stroke();
+  wheelCanvasDrawn=true;
+}
+function renderWheelPage(){
+  if(!currentUser) return; if(!wheelCanvasDrawn) drawWheelCanvas();
+  const bal=document.getElementById('wheel-balance-num'); if(bal) bal.textContent=currentUser.points.toLocaleString();
+  if(selectedBet>currentUser.points){
+    const aff=BET_LEVELS.filter(b=>b.value<=currentUser.points);
+    selectedBet=aff.length?aff[aff.length-1].value:100;
+  }
+  const grid=document.getElementById('bet-grid');
+  if(grid) grid.innerHTML=BET_LEVELS.map(b=>`<button class="bet-btn ${b.value===selectedBet?'active':''}" onclick="selectBet(${b.value})">${b.label}</button>`).join('');
+  const sbtn=document.getElementById('spin-btn');
+  if(sbtn){ sbtn.disabled=isSpinning; sbtn.textContent=isSpinning?'转盘转动中…':`立即转动（消耗 ${selectedBet.toLocaleString()} 点）`; }
+  const hl=document.getElementById('wheel-history-list');
+  if(hl){
+    const list=(db.wheelHistory||[]).slice(0,8);
+    hl.innerHTML=list.length?list.map(h=>`<div class="wheel-history-item"><span>${esc(h.authorName)} · ${esc(h.result)}</span><span class="${h.payout>=h.bet?'win':'lose'}">${h.payout>=h.bet?'+':'−'}${Math.abs(h.payout-h.bet).toLocaleString()} 点</span></div>`).join(''):'<div class="empty-tip" style="padding:10px 0">还没有开奖记录</div>';
+  }
+}
+function selectBet(v){ if(!isSpinning){ selectedBet=v; renderWheelPage(); } }
+function resetWheelVisual(){ if(!isSpinning) renderWheelPage(); }
+function pickWeightedSector(){
+  const total=WHEEL_SECTORS.reduce((s,x)=>s+x.weight,0); let r=Math.random()*total;
+  for(let i=0;i<WHEEL_SECTORS.length;i++){ r-=WHEEL_SECTORS[i].weight; if(r<=0) return i; }
+  return 0;
+}
+function spinWheel(){
+  if(isSpinning||!currentUser) return;
+  if(currentUser.points<selectedBet) return alert('点数不足，无法下注该档位');
+  isSpinning=true; renderWheelPage();
+  currentUser.points-=selectedBet; addLog(currentUser.id,'转盘下注',-selectedBet); saveDB();
+  const idx=pickWeightedSector(),sec=WHEEL_SECTORS[idx];
+  const jitter=Math.random()*24-12;
+  const desired=((360-idx*45+jitter)%360+360)%360;
+  const cur=((wheelRotation%360)+360)%360;
+  let delta=(desired-cur+360)%360+360*6;
+  wheelRotation+=delta;
+  const canvas=document.getElementById('wheel-canvas');
+  if(canvas){ canvas.style.transition='transform 4.2s cubic-bezier(0.15,0.88,0.22,1)'; canvas.style.transform=`rotate(${wheelRotation}deg)`; }
+  setTimeout(()=>{
+    const payout=selectedBet*sec.mult;
+    if(payout>0){ currentUser.points+=payout; addLog(currentUser.id,'转盘结算·'+sec.label,payout); }
+    db.wheelHistory=db.wheelHistory||[];
+    db.wheelHistory.unshift({id:'wh_'+Date.now(),authorId:currentUser.id,authorName:currentUser.nickname,result:sec.label,bet:selectedBet,payout,createdAt:Date.now()});
+    if(db.wheelHistory.length>50) db.wheelHistory.length=50;
+    saveDB(); isSpinning=false;
+    if(canvas){ canvas.style.transition='none'; canvas.style.transform=`rotate(${((wheelRotation%360)+360)%360}deg)`; wheelRotation=((wheelRotation%360)+360)%360; }
+    renderWheelPage();
+    const net=payout-selectedBet;
+    const netText=net>0?`净赚 +${net.toLocaleString()} 点`:(net===0?'本金退回（不赚不亏）':`亏损 -${Math.abs(net).toLocaleString()} 点`);
+    document.getElementById('common-title').textContent='转盘开奖结果';
+    document.getElementById('common-body').innerHTML=`<div style="text-align:center;padding:14px 6px;line-height:1.9"><div style="font-size:15px;color:#8a99a3">指针落在</div><div style="font-size:28px;font-weight:800;color:${sec.mult>=2?'#fbbf24':'#e6eef5'};margin:8px 0">${sec.label}</div><div style="font-size:15px;color:#7dd3fc">获得返还：${payout.toLocaleString()} 点</div><div style="font-size:14px;color:${net>0?'#4ade80':(net<0?'#f87171':'#b8c4cc')};margin-top:6px">${netText}</div></div>`;
+    document.getElementById('common-modal').classList.add('show');
+  },4300);
+}
+
+/* ============ 帖子 ============ */
+function sectionToCn(id){
+  const m={notice:'公告',dungeon:'副本',team:'组队',guide:'攻略',career:'职业测评',skill:'技能解析',bounty:'悬赏'};
+  return m[id]||id;
+}
+function loadPosts(pageId){
+  const section=sectionToCn(pageId),container=document.getElementById('list-'+pageId); if(!container) return;
+  const list=db.posts.filter(p=>p.section===section).sort((a,b)=>b.createdAt-a.createdAt);
+  if(!list.length){ container.innerHTML='<div class="empty-tip">还没有帖子，发第一个</div>'; return; }
+  container.innerHTML=list.map(p=>{
+    const hasBounty=p.section==='悬赏'&&p.bounty>0;
+    return `<div class="post-card" onclick="openPostDetail('${p.id}')"><h3>${p.title?'<b>'+esc(p.title)+'</b>\n':''}${esc(p.content)}</h3><div class="post-meta"><span>${esc(p.authorName)}</span>${hasBounty?`<span class="badge badge-gold">赏金 ${p.bounty}</span>`:''}${p.status==='done'?'<span class="badge">已完成</span>':''}<span>👍 ${p.likes.length}</span><span>💬 ${p.comments.length}</span></div></div>`;
+  }).join('');
+}
+let currentSection='';
+function openPost(section){
+  currentSection=section;
+  document.getElementById('modal-title').textContent='发布 · '+section;
+  document.getElementById('post-title').value=''; document.getElementById('post-content').value='';
+  const bi=document.getElementById('post-bounty'); bi.style.display=section==='悬赏'?'block':'none'; bi.value='';
+  document.getElementById('post-modal').classList.add('show');
+}
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function submitPost(){
+  const title=document.getElementById('post-title').value.trim(),content=document.getElementById('post-content').value.trim();
+  let bounty=parseInt(document.getElementById('post-bounty').value)||0;
+  if(!content) return alert('内容不能为空');
+  if(currentSection==='悬赏'&&bounty>0){
+    if(currentUser.points<bounty) return alert('点数不足，无法设置该悬赏金额');
+    currentUser.points-=bounty; addLog(currentUser.id,'发布悬赏冻结',-bounty);
+  }
+  db.posts.unshift({id:'p_'+Date.now(),section:currentSection,title,content,authorId:currentUser.id,authorName:currentUser.nickname,likes:[],comments:[],bounty,status:'open',createdAt:Date.now()});
+  currentUser.points+=10; addLog(currentUser.id,'发帖奖励',10); saveDB(); closeModal('post-modal');
+  const pid=sectionMap[currentSection]; if(pid) loadPosts(pid);
+}
+let currentDetailPostId=null;
+function openPostDetail(postId){
+  const p=db.posts.find(x=>x.id===postId); if(!p) return;
+  currentDetailPostId=postId;
+  document.getElementById('detail-title').textContent=p.title||(p.section+' · 帖子详情');
+  const liked=p.likes.includes(currentUser.id); let extra='';
+  if(p.section==='悬赏'&&p.bounty>0){
+    if(p.status==='done') extra='<div class="badge badge-gold" style="display:inline-block;margin-bottom:8px">悬赏已完成</div>';
+    else if(p.authorId===currentUser.id) extra=`<div class="badge badge-gold" style="display:inline-block;margin-bottom:8px">我发布的悬赏 · 赏金 ${p.bounty}</div>`;
+    else extra=`<button class="cyan-btn" style="padding:10px;font-size:15px;margin-bottom:10px" onclick="completeBounty('${p.id}')">接取并完成悬赏（得 ${p.bounty} 点）</button>`;
+  }
+  document.getElementById('detail-body').innerHTML=`${extra}<div style="font-size:13px;color:#7f8f9a;margin-bottom:8px">作者：${esc(p.authorName)}</div><div style="white-space:pre-wrap;line-height:1.7;margin-bottom:14px">${esc(p.content)}</div><div style="display:flex;gap:10px;margin-bottom:14px"><button class="small-btn" onclick="toggleLike('${p.id}')">${liked?'已赞 👍':'👍 点赞'} (${p.likes.length})</button></div><div style="font-size:13px;color:#7fd6e2;margin-bottom:6px">评论 (${p.comments.length})</div><div>${p.comments.map(c=>`<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px"><span style="color:#7fd6e2">${esc(c.authorName)}：</span>${esc(c.content)}</div>`).join('')||'<div style="color:#5d6b75;font-size:13px">暂无评论</div>'}</div>`;
+  document.getElementById('detail-modal').classList.add('show');
+}
+function toggleLike(postId){
+  const p=db.posts.find(x=>x.id===postId); if(!p) return;
+  const idx=p.likes.indexOf(currentUser.id);
+  if(idx>=0) p.likes.splice(idx,1);
+  else{ p.likes.push(currentUser.id); const a=db.users.find(u=>u.id===p.authorId); if(a){ a.points+=2; addLog(a.id,'帖子被点赞',2); } }
+  saveDB(); openPostDetail(postId);
+  const pid=Object.entries(sectionMap).find(([k,v])=>k===p.section)?.[1];
+  if(pid&&currentPage===pid) loadPosts(pid);
+}
+function submitComment(){
+  const input=document.getElementById('comment-input'),text=input.value.trim();
+  if(!text||!currentDetailPostId) return;
+  const p=db.posts.find(x=>x.id===currentDetailPostId);
+  p.comments.push({authorId:currentUser.id,authorName:currentUser.nickname,content:text,createdAt:Date.now()});
+  currentUser.points+=2; addLog(currentUser.id,'发表评论',2); input.value=''; saveDB();
+  openPostDetail(currentDetailPostId);
+  const pid=Object.entries(sectionMap).find(([k,v])=>k===p.section)?.[1];
+  if(pid&&currentPage===pid) loadPosts(pid);
+}
+function completeBounty(postId){
+  const p=db.posts.find(x=>x.id===postId); if(!p||p.status==='done') return;
+  if(p.authorId===currentUser.id) return alert('不能接自己的悬赏');
+  p.status='done'; currentUser.points+=p.bounty; addLog(currentUser.id,'完成悬赏',p.bounty);
+  saveDB(); openPostDetail(postId); if(currentPage==='bounty') loadPosts('bounty');
+  alert('已完成悬赏，获得 '+p.bounty+' 点数');
+}
+
+/* ============ 聊天室 ============ */
+let currentRoomId='public';
+function renderChat(roomId,areaId){
+  const area=document.getElementById(areaId); if(!area) return;
+  const list=db.messages.filter(m=>m.roomId===roomId).sort((a,b)=>a.createdAt-b.createdAt);
+  area.innerHTML=list.length?'':`<div class="chat-notice">· ${roomId==='public'?'公共聊天室':'聊天'}中暂无消息</div>`;
+  list.forEach(m=>{
+    if(m.type==='redpacket'){
+      const div=document.createElement('div');
+      const isOwner=m.authorId===currentUser.id;
+      div.className='rp-bubble '+(isOwner?'me':'other');
+      const claimed=(m.claims||[]).length;
+      const done=claimed>=m.count;
+      const mine=(m.claims||[]).find(c=>c.userId===currentUser.id);
+      const status=mine?`你已领取 ${mine.amount} 点`:(done?'红包已领完':(isOwner?`已领 ${claimed}/${m.count}`:'点击领取红包'));
+      div.innerHTML=`<div class="rp-card" onclick="claimRedPacket('${m.id}')"><div class="rp-left">🧧</div><div class="rp-mid"><div class="rp-wish">${esc(m.wish||'恭喜发财，大吉大利')}</div><div class="rp-sub">${esc(m.authorName)} 发出 · ${claimed}/${m.count} 已领</div><div class="rp-status">${status}</div></div></div>`;
+      area.appendChild(div);
+      return;
+    }
+    const div=document.createElement('div');
+    div.className='bubble '+(m.authorId===currentUser.id?'me':'other');
+    div.innerHTML=`<div class="name" onclick="addFriendByName('${esc(m.authorName)}')">${esc(m.authorName)}</div>${esc(m.content)}`;
+    area.appendChild(div);
+  });
+  area.scrollTop=area.scrollHeight;
+  if(roomId==='public') document.getElementById('conn-status').textContent=(ONLINE_MODE?'联机中':'本地')+'('+db.users.length+'人)';
+}
+function sendChat(roomId){
+  const input=document.getElementById(roomId==='public'?'chat-input':'room-chat-input');
+  const text=input.value.trim(); if(!text) return; input.value='';
+  db.messages.push({id:'m_'+Date.now()+Math.random().toString(36).slice(2,5),roomId,authorId:currentUser.id,authorName:currentUser.nickname,content:text,createdAt:Date.now()});
+  saveDB(); renderChat(roomId,roomId==='public'?'chat-area':'room-chat-area');
+}
+function sendRoomChat(){ sendChat(currentRoomId); }
+function openMembers(){
+  const recentIds=[...new Set(db.messages.filter(m=>m.roomId==='public').map(m=>m.authorId))];
+  const users=db.users.filter(u=>recentIds.includes(u.id));
+  document.getElementById('common-title').textContent='聊天室成员';
+  document.getElementById('common-body').innerHTML=users.map(u=>`<div class="msg-item" onclick="addFriend('${u.id}')"><div class="plus">${avatarHtml(u)}</div><div><h4>${esc(u.nickname)}</h4><p>${esc(u.job||'见习冒险者')} · 点击添加好友</p></div></div>`).join('')||'<div class="empty-tip">暂无成员，等大家来聊天</div>';
+  document.getElementById('common-modal').classList.add('show');
+}
+
+/* ============ 转账 & 红包 ============ */
+let transferTargetId=null;
+
+function openTransferModal(){
+  transferTargetId=null;
+  const others=db.users.filter(u=>u.id!==currentUser.id);
+  document.getElementById('common-title').textContent='转账（发积分）';
+  document.getElementById('common-body').innerHTML=`
+    <div style="font-size:13px;color:#7fd6e2;margin-bottom:6px">选择收款人</div>
+    <div>${others.map(u=>`<div class="msg-item transfer-user" data-uid="${u.id}" onclick="selectTransferUser('${u.id}')"><div class="plus">${avatarHtml(u)}</div><div><h4>${esc(u.nickname)}</h4><p>${esc(u.job||'')} · ${u.email||''}</p></div></div>`).join('')||'<div class="empty-tip">还没有其他注册用户，无法转账</div>'}</div>
+    <input id="transfer-amount" type="number" placeholder="转账点数" style="width:100%;margin:8px 0">
+    <input id="transfer-note" placeholder="备注（可选）" style="width:100%;margin-bottom:8px">
+    <div style="font-size:12px;color:#8a99a3;margin-bottom:8px">当前余额：${currentUser.points.toLocaleString()} 点</div>
+    <button class="cyan-btn" style="padding:11px;font-size:15px" onclick="doTransfer()">确认转账</button>
+  `;
+  document.getElementById('common-modal').classList.add('show');
+}
+function selectTransferUser(uid){
+  transferTargetId=uid;
+  document.querySelectorAll('.transfer-user').forEach(el=>{
+    el.style.borderColor = el.dataset.uid===uid ? '#5bc6d6' : 'rgba(255,255,255,.06)';
+  });
+}
+async function doTransfer(){
+  if(!transferTargetId) return alert('请选择收款人');
+  const amount=parseInt(document.getElementById('transfer-amount').value)||0;
+  const note=document.getElementById('transfer-note').value.trim();
+  if(amount<=0) return alert('请输入正确的点数');
+  if(currentUser.points<amount) return alert('点数不足');
+  if(ONLINE_MODE && sb){ await pullOnlineOnce(); }
+  const me=db.users.find(u=>u.id===currentUser.id);
+  const target=db.users.find(u=>u.id===transferTargetId);
+  if(!me||!target) return alert('用户不存在');
+  if(me.points<amount) return alert('点数不足');
+  me.points-=amount;
+  target.points+=amount;
+  addLog(me.id,`转账给 ${target.nickname}`,-amount);
+  addLog(target.id,`收到 ${me.nickname} 转账`,amount);
+  db.messages.push({
+    id:'m_'+Date.now()+Math.random().toString(36).slice(2,5),
+    roomId:'public',
+    authorId:me.id,
+    authorName:me.nickname,
+    content:`💸 向 ${target.nickname} 转账 ${amount} 点${note?'（'+note+'）':''}`,
+    createdAt:Date.now()
+  });
+  currentUser=me;
+  saveDB();
+  try{ await flushRemoteSave(); }catch(e){}
+  closeModal('common-modal');
+  refreshCurrentPage();
+  alert('转账成功');
+}
+
+function makeRedPackets(total,count){
+  const packets=[]; let remaining=total;
+  for(let i=0;i<count-1;i++){
+    const leftCount=count-i;
+    let max=Math.max(1,Math.floor(remaining/leftCount*2));
+    let v=Math.floor(Math.random()*max)+1;
+    if(v>remaining-(leftCount-1)) v=remaining-(leftCount-1);
+    packets.push(v); remaining-=v;
+  }
+  packets.push(remaining);
+  return packets;
+}
+function openRedPacketModal(){
+  document.getElementById('common-title').textContent='发红包（发积分）';
+  document.getElementById('common-body').innerHTML=`
+    <div style="font-size:13px;color:#8a99a3;margin-bottom:8px;line-height:1.6">红包会发到公共聊天室，其他注册用户点击红包卡片随机抢，发红包的人不能领自己的。</div>
+    <input id="rp-total" type="number" placeholder="红包总点数" style="width:100%;margin-bottom:8px">
+    <input id="rp-count" type="number" placeholder="红包个数" style="width:100%;margin-bottom:8px">
+    <input id="rp-wish" placeholder="祝福语（可选）" style="width:100%;margin-bottom:8px">
+    <div style="font-size:12px;color:#8a99a3;margin-bottom:8px">当前余额：${currentUser.points.toLocaleString()} 点</div>
+    <button class="cyan-btn" style="padding:11px;font-size:15px" onclick="doSendRedPacket()">塞进红包</button>
+  `;
+  document.getElementById('common-modal').classList.add('show');
+}
+async function doSendRedPacket(){
+  let total=parseInt(document.getElementById('rp-total').value)||0;
+  let count=parseInt(document.getElementById('rp-count').value)||0;
+  const wish=document.getElementById('rp-wish').value.trim()||'恭喜发财，大吉大利';
+  if(total<=0) return alert('请输入红包总点数');
+  if(count<=0) return alert('请输入红包个数');
+  if(count>total) count=total;
+  if(currentUser.points<total) return alert('点数不足');
+  if(ONLINE_MODE && sb){ await pullOnlineOnce(); }
+  const me=db.users.find(u=>u.id===currentUser.id);
+  if(!me||me.points<total) return alert('点数不足');
+  me.points-=total;
+  addLog(me.id,'发红包',-total);
+  const packets=makeRedPackets(total,count);
+  db.messages.push({
+    id:'rp_'+Date.now()+Math.random().toString(36).slice(2,5),
+    roomId:'public',
+    type:'redpacket',
+    authorId:me.id,
+    authorName:me.nickname,
+    wish,total,count,packets,claims:[],
+    createdAt:Date.now()
+  });
+  currentUser=me;
+  saveDB();
+  try{ await flushRemoteSave(); }catch(e){}
+  closeModal('common-modal');
+  if(currentPage==='chat') renderChat('public','chat-area');
+  else go('chat');
+  alert('红包已发出');
+}
+async function claimRedPacket(msgId){
+  if(ONLINE_MODE && sb){ await pullOnlineOnce(); }
+  const m=db.messages.find(x=>x.id===msgId);
+  if(!m||m.type!=='redpacket') return;
+  const me=db.users.find(u=>u.id===currentUser.id);
+  if(!me) return;
+  if(m.authorId===me.id) return alert('不能领取自己发的红包');
+  m.claims=m.claims||[];
+  if(m.claims.some(c=>c.userId===me.id)) return alert('你已经领过这个红包了');
+  if(m.claims.length>=m.count) return alert('红包已被领完');
+  const amount=m.packets[m.claims.length];
+  m.claims.push({userId:me.id,userName:me.nickname,amount});
+  me.points+=amount;
+  addLog(me.id,'领取红包·'+m.authorName,amount);
+  currentUser=me;
+  saveDB();
+  try{ await flushRemoteSave(); }catch(e){}
+  renderChat('public','chat-area');
+  alert('恭喜你抢到 '+amount+' 点');
+}
+
+/* ============ 好友/群聊 ============ */
+function renderMessages(){
+  const container=document.getElementById('messages-content');
+  const friends=db.users.filter(u=>currentUser.friends.includes(u.id));
+  const rooms=db.rooms.filter(r=>r.members.includes(currentUser.id));
+  container.innerHTML=`
+    <div class="group-title" style="font-size:16px;color:#4fa9b8">群聊</div>
+    <div class="msg-item" onclick="openCreateGroup()"><div class="plus">+</div><div><h4>创建群聊</h4><p>选好友建群，进入群聊</p></div></div>
+    ${rooms.map(r=>`<div class="msg-item" onclick="openRoom('${r.id}','${esc(r.name)}')"><div class="plus">👥</div><div><h4>${esc(r.name)}</h4><p>${r.members.length} 人</p></div></div>`).join('')}
+    <div class="group-title" style="font-size:16px;color:#4fa9b8">好友</div>
+    <div class="msg-item" onclick="openAddFriend()"><div class="plus">+</div><div><h4>添加好友</h4><p>按昵称搜索添加</p></div></div>
+    ${friends.map(f=>`<div class="msg-item" onclick="openPrivateChat('${f.id}')"><div class="plus">${avatarHtml(f)}</div><div><h4>${esc(f.nickname)}</h4><p>${esc(f.job||f.bio||'')}</p></div></div>`).join('')}
+    ${friends.length?'':'<div class="empty-tip">还没有好友</div>'}
+  `;
+}
+function openAddFriend(){
+  document.getElementById('common-title').textContent='添加好友';
+  const others=db.users.filter(u=>u.id!==currentUser.id);
+  document.getElementById('common-body').innerHTML=others.map(u=>`<div class="msg-item" onclick="addFriend('${u.id}')"><div class="plus">${avatarHtml(u)}</div><div><h4>${esc(u.nickname)}</h4><p>${currentUser.friends.includes(u.id)?'已是好友':'点击添加好友'}</p></div></div>`).join('')||'<div class="empty-tip">还没有其他注册用户</div>';
+  document.getElementById('common-modal').classList.add('show');
+}
+function addFriendByName(name){ const u=db.users.find(x=>x.nickname===name); if(u) addFriend(u.id); }
+function addFriend(userId){
+  if(userId===currentUser.id) return alert('不能加自己');
+  if(currentUser.friends.includes(userId)) return alert('已经是好友了');
+  currentUser.friends.push(userId); saveDB(); closeModal('common-modal');
+  if(currentPage==='messages') renderMessages();
+  alert('添加好友成功');
+}
+function openPrivateChat(userId){
+  const other=db.users.find(u=>u.id===userId); if(!other) return;
+  currentRoomId='private_'+[currentUser.id,userId].sort().join('_');
+  document.getElementById('room-title').textContent=other.nickname; go('room');
+}
+function openCreateGroup(){
+  const friends=db.users.filter(u=>currentUser.friends.includes(u.id));
+  if(!friends.length) return alert('先添加好友才能建群');
+  document.getElementById('common-title').textContent='选择群成员';
+  document.getElementById('common-body').innerHTML=`<input id="group-name-input" placeholder="群聊名称" style="width:100%;margin-bottom:10px">${friends.map(f=>`<label style="display:flex;gap:10px;padding:8px 0;align-items:center"><input type="checkbox" value="${f.id}" class="group-friend-cb" style="width:auto;margin:0"><span>${esc(f.nickname)}</span></label>`).join('')}<button class="cyan-btn" style="margin-top:10px;padding:11px;font-size:15px" onclick="createGroup()">创建并进入</button>`;
+  document.getElementById('common-modal').classList.add('show');
+}
+function createGroup(){
+  const name=document.getElementById('group-name-input').value.trim()||'未命名群聊';
+  const checked=[...document.querySelectorAll('.group-friend-cb:checked')].map(cb=>cb.value);
+  if(!checked.length) return alert('至少选一个好友');
+  const room={id:'r_'+Date.now(),name,members:[currentUser.id,...checked],creatorId:currentUser.id};
+  db.rooms.push(room); saveDB(); closeModal('common-modal'); openRoom(room.id,room.name);
+}
+function openRoom(roomId,name){ currentRoomId=roomId; document.getElementById('room-title').textContent=name; go('room'); }
+
+/* ============ 点数 ============ */
+function addLog(userId,text,amount){
+  db.logs.unshift({id:'l_'+Date.now()+Math.random().toString(36).slice(2,4),userId,text,amount,time:Date.now()});
+  if(db.logs.length>250) db.logs.length=250;
+}
+function renderPoints(){
+  const logs=db.logs.filter(l=>l.userId===currentUser.id);
+  const today=new Date().toDateString();
+  const signedToday=logs.some(l=>l.text==='每日签到'&&new Date(l.time).toDateString()===today);
+  document.getElementById('points-content').innerHTML=`
+    <div class="balance-card"><div class="num">${currentUser.points.toLocaleString()}</div><div class="label">当前论坛点数</div></div>
+    <button class="cyan-btn" style="margin-bottom:16px" onclick="dailySign()">${signedToday?'今日已签到':'每日签到（+500 点数）'}</button>
+    <div class="group-title" style="font-size:16px">点数明细</div>
+    ${logs.map(l=>`<div class="log-item"><span>${esc(l.text)}</span><span class="${l.amount>=0?'plus':'minus'}">${l.amount>=0?'+':''}${l.amount.toLocaleString()}</span></div>`).join('')||'<div class="empty-tip">暂无流水</div>'}
+  `;
+}
+function dailySign(){
+  const today=new Date().toDateString();
+  if(db.logs.some(l=>l.userId===currentUser.id&&l.text==='每日签到'&&new Date(l.time).toDateString()===today)) return alert('今天已经签到过了');
+  currentUser.points+=500; addLog(currentUser.id,'每日签到',500); saveDB(); renderPoints(); alert('签到成功，获得 500 点数');
+}
+
+/* ============ 欺诈商城 ============ */
+const SHOP_ITEMS=[
+  {key:'box1',name:'普通欺诈盲盒',price:50,desc:'50%出普通道具，30%出稀有，15%空包，5%出传说',icon:'📦'},
+  {key:'box2',name:'高风险神赐宝箱',price:200,desc:'可能暴富+500点/传说道具，也可能血本无归',icon:'🎁'},
+  {key:'box3',name:'神秘福袋',price:100,desc:'随机道具或点数，稳赚不亏？未必',icon:'🎒'}
+];
+const LOOT_POOL=[
+  {name:'破旧布片',rarity:'普通',icon:'🧻',value:10,desc:'毫无价值'},
+  {name:'铁剑碎片',rarity:'普通',icon:'⚔️',value:30,desc:'可卖给商店'},
+  {name:'暗影匕首',rarity:'稀有',icon:'🗡️',value:180,desc:'锋利匕首'},
+  {name:'升阶残页',rarity:'稀有',icon:'📜',value:220,desc:'珍贵线索'},
+  {name:'欺诈者面具',rarity:'史诗',icon:'🎭',value:400,desc:'神秘面具'},
+  {name:'欺神之眼',rarity:'传说',icon:'👁️',value:888,desc:'传说中的宝物'}
+];
+function renderBlackMarket(){
+  document.getElementById('blackmarket-content').innerHTML=`
+    <div class="balance-card" style="border-color:#8f1714;background:linear-gradient(135deg,#3a1010,#1a232c)"><div class="num" style="color:#ff7b6b">${currentUser.points.toLocaleString()}</div><div class="label">可用点数 · 抽盒需谨慎</div></div>
+    ${SHOP_ITEMS.map(item=>`<div class="post-card" style="cursor:default"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><div style="font-size:32px">${item.icon}</div><div><h3 style="margin:0">${item.name}</h3><div style="color:#ffd166;font-size:15px;margin-top:4px">${item.price} 点数</div></div></div><div style="font-size:13px;color:#8f9faa;margin-bottom:10px">${item.desc}</div><button class="cyan-btn" style="padding:10px;font-size:15px" onclick="buyBox('${item.key}')">立即抽取</button></div>`).join('')}
+  `;
+}
+function buyBox(key){
+  const shop=SHOP_ITEMS.find(x=>x.key===key); if(!shop) return;
+  if(currentUser.points<shop.price) return alert('点数不足');
+  currentUser.points-=shop.price; addLog(currentUser.id,'欺诈商城抽取·'+shop.name,-shop.price);
+  let msg='';
+  if(key==='box1'){
+    const r=Math.random();
+    if(r<0.15) msg='💨 空气！什么都没有发生。';
+    else if(r<0.5){ grantItem(LOOT_POOL[Math.floor(Math.random()*2)]); msg='获得普通道具！'; }
+    else if(r<0.8){ grantItem(LOOT_POOL[2+Math.floor(Math.random()*2)]); msg='获得稀有道具！'; }
+    else if(r<0.95){ grantItem(LOOT_POOL[4]); msg='爆出史诗道具！'; }
+    else{ grantItem(LOOT_POOL[5]); msg='🎉 爆出传说道具「欺神之眼」！'; }
+  }else if(key==='box2'){
+    const r=Math.random();
+    if(r<0.4){ currentUser.points+=500; addLog(currentUser.id,'神赐暴富',500); msg='💰 暴富！直接返还 500 点数！'; }
+    else if(r<0.7){ grantItem(LOOT_POOL[5]); msg='🎉 开出传说道具「欺神之眼」！'; }
+    else msg='💀 血本无归！宝箱里只有一张纸条。';
+  }else{
+    const r=Math.random();
+    if(r<0.5){ const v=30+Math.floor(Math.random()*80); currentUser.points+=v; addLog(currentUser.id,'福袋返还',v); msg=`福袋开出 ${v} 点数`; }
+    else{ grantItem(LOOT_POOL[Math.floor(Math.random()*4)]); msg='福袋开出道具！'; }
+  }
+  saveDB(); renderBlackMarket();
+  document.getElementById('common-title').textContent='抽取结果';
+  document.getElementById('common-body').innerHTML=`<div style="text-align:center;padding:18px;font-size:17px;line-height:1.6">${msg}</div>`;
+  document.getElementById('common-modal').classList.add('show');
+}
+function grantItem(item){
+  const inv=currentUser.inventory;
+  const found=inv.find(x=>x.name===item.name);
+  if(found) found.count=(found.count||1)+1;
+  else inv.push({id:'it_'+Date.now()+Math.random().toString(36).slice(2,4),...item,count:1});
+}
+
+/* ============ 背包 ============ */
+function renderBag(){
+  const inv=currentUser.inventory;
+  if(!inv.length){ document.getElementById('bag-content').innerHTML='<div class="empty-tip">背包空空如也，去欺诈商城抽点东西吧</div>'; return; }
+  document.getElementById('bag-content').innerHTML=`
+    <div class="balance-card" style="border-color:#1f7a8c"><div class="num" style="font-size:26px;color:#7fd6e2">${inv.length} 种道具</div><div class="label">当前背包</div></div>
+    <div class="item-grid">${inv.map((it,idx)=>`<div class="item-card rarity-${it.rarity||'普通'}"><div class="icon">${it.icon||'📦'}</div><h4>${esc(it.name)} <span style="font-size:12px;color:#7f8f9a">x${it.count||1}</span></h4><p>${esc(it.desc||'')}</p><div class="badge badge-gold" style="margin-bottom:8px;display:inline-block">${it.rarity||'普通'} · 价值 ${it.value||10}</div><div style="display:flex;gap:6px"><button class="small-btn" style="flex:1" onclick="sellItem(${idx})">出售</button><button class="small-btn" style="flex:1" onclick="listItemToMarket(${idx})">挂单</button></div></div>`).join('')}</div>
+  `;
+}
+function sellItem(idx){
+  const it=currentUser.inventory[idx]; if(!it) return;
+  const gain=Math.max(5,Math.floor((it.value||10)*0.7));
+  currentUser.points+=gain; addLog(currentUser.id,'出售道具·'+it.name,gain);
+  if((it.count||1)>1) it.count--; else currentUser.inventory.splice(idx,1);
+  saveDB(); renderBag(); alert('已出售，获得 '+gain+' 点数');
+}
+function listItemToMarket(idx){
+  const it=currentUser.inventory[idx]; if(!it) return;
+  const price=prompt('输入挂单价格（点数）：',it.value||50),p=parseInt(price);
+  if(!p||p<=0) return;
+  db.market.unshift({id:'mk_'+Date.now(),type:'item',sellerId:currentUser.id,sellerName:currentUser.nickname,name:it.name,rarity:it.rarity||'普通',icon:it.icon||'📦',price:p,desc:it.desc||''});
+  if((it.count||1)>1) it.count--; else currentUser.inventory.splice(idx,1);
+  saveDB(); renderBag(); alert('已挂单到道具交易');
+}
+
+/* ============ 道具交易 ============ */
+function openSellItem(){
+  if(!currentUser.inventory.length) return alert('背包没有可挂单的道具');
+  document.getElementById('common-title').textContent='从背包选择挂单道具';
+  document.getElementById('common-body').innerHTML=currentUser.inventory.map((it,idx)=>`<div class="msg-item" onclick="closeModal('common-modal');listItemToMarket(${idx})"><div class="plus">${it.icon||'📦'}</div><div><h4>${esc(it.name)}</h4><p>${it.rarity} · 参考价值 ${it.value}</p></div></div>`).join('');
+  document.getElementById('common-modal').classList.add('show');
+}
+function renderItemTrade(){
+  const container=document.getElementById('itemtrade-list');
+  if(!db.market.length){ container.innerHTML='<div class="empty-tip">还没有挂单道具</div>'; return; }
+  container.innerHTML=db.market.map(m=>`<div class="item-card rarity-${m.rarity}" style="margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div class="icon">${m.icon||'📦'}</div><div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.desc||'')}</p><div style="font-size:13px;color:#7f8f9a">卖家：${esc(m.sellerName)}</div></div><div style="text-align:right"><div style="color:#ffd166;font-weight:700;margin-bottom:6px">${m.price} 点</div>${m.sellerId===currentUser.id?'<span class="badge">我的挂单</span>':`<button class="small-btn" onclick="buyMarketItem('${m.id}')">购买</button>`}</div></div></div>`).join('');
+}
+function buyMarketItem(mkId){
+  const m=db.market.find(x=>x.id===mkId); if(!m) return;
+  if(m.sellerId===currentUser.id) return alert('不能买自己的挂单');
+  if(currentUser.points<m.price) return alert('点数不足');
+  currentUser.points-=m.price; addLog(currentUser.id,'购买道具·'+m.name,-m.price);
+  const seller=db.users.find(u=>u.id===m.sellerId);
+  if(seller){ seller.points+=m.price; addLog(seller.id,'出售道具·'+m.name,m.price); }
+  grantItem({name:m.name,rarity:m.rarity,icon:m.icon,value:Math.floor(m.price*0.8),desc:m.desc});
+  db.market=db.market.filter(x=>x.id!==mkId); saveDB(); renderItemTrade(); alert('购买成功，道具已放入背包');
+}
+
+/* ============ 玩家交易 ============ */
+function renderPlayerTrade(){
+  const container=document.getElementById('playertrade-list');
+  if(!db.playerTrades.length){ container.innerHTML='<div class="empty-tip">还没有交易信息</div>'; return; }
+  container.innerHTML=db.playerTrades.map(pt=>`<div class="post-card" style="cursor:default"><h3>${esc(pt.want)}</h3><div style="font-size:13px;color:#8f9faa;margin-bottom:8px">${esc(pt.desc)}</div><div class="post-meta"><span>发布者：${esc(pt.authorName)}</span><span class="badge badge-gold">预算 ${pt.price} 点</span></div>${pt.authorId!==currentUser.id?`<button class="cyan-btn" style="margin-top:10px;padding:9px;font-size:14px" onclick="dealPlayerTrade('${pt.id}')">联系并成交（转 ${pt.price} 点）</button>`:''}</div>`).join('');
+}
+function openPlayerTrade(){
+  document.getElementById('common-title').textContent='发布玩家交易';
+  document.getElementById('common-body').innerHTML=`<input id="pt-want" placeholder="收购/出售什么？" style="width:100%;margin-bottom:10px"><input id="pt-price" type="number" placeholder="点数金额" style="width:100%;margin-bottom:10px"><textarea id="pt-desc" placeholder="详细说明..." style="width:100%;height:80px;margin-bottom:10px"></textarea><button class="cyan-btn" style="padding:11px;font-size:15px" onclick="submitPlayerTrade()">发布</button>`;
+  document.getElementById('common-modal').classList.add('show');
+}
+function submitPlayerTrade(){
+  const want=document.getElementById('pt-want').value.trim(),price=parseInt(document.getElementById('pt-price').value)||0,desc=document.getElementById('pt-desc').value.trim();
+  if(!want||!price) return alert('请填写内容与金额');
+  db.playerTrades.unshift({id:'pt_'+Date.now(),authorId:currentUser.id,authorName:currentUser.nickname,want,price,desc});
+  saveDB(); closeModal('common-modal'); renderPlayerTrade();
+}
+function dealPlayerTrade(ptId){
+  const pt=db.playerTrades.find(x=>x.id===ptId); if(!pt) return;
+  if(currentUser.points<pt.price) return alert('点数不足');
+  const author=db.users.find(u=>u.id===pt.authorId);
+  currentUser.points-=pt.price; addLog(currentUser.id,'玩家交易支出',-pt.price);
+  if(author){ author.points+=pt.price; addLog(author.id,'玩家交易收入',pt.price); }
+  db.playerTrades=db.playerTrades.filter(x=>x.id!==ptId); saveDB(); renderPlayerTrade(); alert('交易完成');
+}
+
+/* ============ 头像/个人资料 ============ */
+function avatarHtml(user){
+  if(!user) return '👤';
+  const av=user.avatar||'👤';
+  if(String(av).startsWith('data:image')||/^https?:\/\//i.test(av)) return `<img src="${esc(av)}" alt="avatar">`;
+  return esc(av);
+}
+function updateAvatarPreviewDom(){ const el=document.getElementById('profile-avatar-preview'); if(el) el.innerHTML=avatarHtml(currentUser); }
+function setAvatarStatus(t){ const el=document.getElementById('avatar-status'); if(el) el.textContent=t; }
+const PRESET_AVATARS=['👤','🧙','🗡️','🎭','👁️','🐺','🦊','👻','🤖','🥷','🧝','🧛'];
+const AVATAR_COLORS=['#1f7a8c','#8f1714','#7c3aed','#b45309','#0f766e','#be123c','#4d7c0f','#4338ca','#0d151c'];
+let studioColor='#1f7a8c',studioText='';
+
+function renderProfile(){
+  if(!currentUser.job) currentUser.job=currentUser.title||'见习冒险者';
+  if(!studioText) studioText=(currentUser.nickname||'我').slice(0,2);
+  document.getElementById('profile-content').innerHTML=`
+    <div class="balance-card" style="border-color:#1f7a8c">
+      <div class="profile-avatar" id="profile-avatar-preview">${avatarHtml(currentUser)}</div>
+      <div class="num" style="font-size:22px;color:#e6eef5">${esc(currentUser.nickname)}</div>
+      <div class="label">${esc(currentUser.job)} · 邮箱 ${esc(currentUser.email||'未填写')}</div>
+    </div>
+    <div class="post-card" style="cursor:default"><div class="post-meta" style="justify-content:space-between"><span>点数余额：<b style="color:#ffd166">${currentUser.points.toLocaleString()}</b></span><span>背包道具：<b>${currentUser.inventory.length}</b></span><span>好友数：<b>${currentUser.friends.length}</b></span></div></div>
+    <div class="group-title" style="font-size:16px">更换头像</div>
+    <div class="profile-field"><label>① 预设表情头像（点一下直接换）</label><div class="avatar-presets">${PRESET_AVATARS.map(a=>`<div class="avatar-preset" onclick="pickPresetAvatar('${a}')">${a}</div>`).join('')}</div></div>
+    <div class="profile-field"><label>② 头像工坊（自己配色 + 文字/表情，100%可用）</label><div class="avatar-colors">${AVATAR_COLORS.map(c=>`<div class="color-dot ${c===studioColor?'active':''}" style="background:${c}" onclick="selectStudioColor('${c}')"></div>`).join('')}</div><input id="studio-text" value="${esc(studioText)}" maxlength="4" placeholder="输入1~4个字或一个表情，如：狼 / 侠 / 🐉"><button type="button" class="upload-btn" onclick="applyStudioAvatar()" style="margin-top:8px">🎨 生成并应用头像</button></div>
+    <div class="profile-field"><label>③ 使用本地图片（需在手机浏览器打开才能弹相册）</label><input id="avatar-file" type="file" accept="image/*" onchange="handleAvatarUpload(event)" style="width:100%;background:#26323d;color:#7fd6e2;border:1px solid rgba(127,214,226,.3);border-radius:10px;padding:10px;font-size:13px"><div id="avatar-status" style="font-size:12px;color:#8a99a3;text-align:center;margin-top:6px">当前环境若禁用了文件选择，请用上面的头像工坊</div></div>
+    <div class="profile-field"><label>④ 粘贴图片网址</label><div style="display:flex;gap:8px"><input id="avatar-url" placeholder="https://..." style="flex:1;margin-bottom:0"><button type="button" class="small-btn" onclick="applyAvatarUrl()">使用</button></div></div>
+    <div class="group-title" style="font-size:16px">修改个人资料</div>
+    <div class="profile-field"><label>名字（昵称）</label><input id="profile-nick" value="${esc(currentUser.nickname)}" placeholder="输入新的名字"></div>
+    <div class="profile-field"><label>职业</label><input id="profile-job" value="${esc(currentUser.job)}" list="job-suggestions" placeholder="输入职业"><datalist id="job-suggestions"><option value="见习冒险者"></option><option value="赏金猎人"></option><option value="战士"></option><option value="法师"></option><option value="刺客"></option><option value="商人"></option><option value="炼金术师"></option><option value="自由职业者"></option></datalist></div>
+    <div class="profile-field"><label>修改密码（不改请留空）</label><input id="profile-pwd" type="password" placeholder="输入新密码（至少3位）"></div>
+    <div class="profile-field"><label>个性签名</label><textarea id="bio-input" placeholder="写点什么…">${esc(currentUser.bio||'')}</textarea></div>
+    <button class="cyan-btn" style="margin-top:6px;padding:12px;font-size:15px" onclick="saveProfile()">保存资料</button>
+    <button class="cyan-btn" style="margin-top:10px;padding:11px;font-size:14px;background:#3a2222" onclick="logout()">退出登录</button>
+  `;
+}
+function selectStudioColor(c){ studioColor=c; renderProfile(); }
+function applyStudioAvatar(){
+  try{
+    const text=(document.getElementById('studio-text')?.value||'').trim()||(currentUser.nickname||'我').slice(0,2);
+    studioText=text;
+    const canvas=document.createElement('canvas'),size=160; canvas.width=size; canvas.height=size;
+    const ctx=canvas.getContext('2d'); ctx.fillStyle=studioColor; ctx.fillRect(0,0,size,size);
+    ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(size/2,size/2,size/2-8,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#fff';
+    const isEmoji=/\p{Extended_Pictographic}/u.test(text)&&[...text].length<=2;
+    ctx.font=isEmoji?'bold 80px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif':'bold '+(text.length>2?54:76)+'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(text.slice(0,4),size/2,size/2+4);
+    currentUser.avatar=canvas.toDataURL('image/png');
+    const ok=saveDB(); updateAvatarPreviewDom(); setAvatarStatus(ok?'✅ 已生成并应用头像':'⚠️ 已应用（本地存储受限）');
+    flushRemoteSave();
+    alert('头像已更换');
+  }catch(e){ alert('生成头像失败：'+e.message); }
+}
+function pickPresetAvatar(emoji){ currentUser.avatar=emoji; saveDB(); updateAvatarPreviewDom(); setAvatarStatus('✅ 已切换预设头像'); flushRemoteSave(); }
+function handleAvatarUpload(e){
+  const file=e.target.files&&e.target.files[0]; if(!file){ setAvatarStatus('未选择文件'); return; }
+  setAvatarStatus('已选择：'+file.name+'（'+Math.max(1,Math.round(file.size/1024))+'KB）');
+  if(file.size>20*1024*1024){ setAvatarStatus('❌ 图片超过 20MB'); return alert('图片太大'); }
+  const reader=new FileReader();
+  reader.onerror=()=>{ setAvatarStatus('❌ 读取文件失败'); alert('读取图片失败，请用头像工坊'); };
+  reader.onload=ev=>{
+    const raw=ev.target.result; let finished=false;
+    const timer=setTimeout(()=>{ if(finished) return; finished=true; applyRawAvatar(raw); },4000);
+    const img=new Image();
+    img.onerror=()=>{ if(finished) return; finished=true; clearTimeout(timer); applyRawAvatar(raw); };
+    img.onload=()=>{
+      if(finished) return; finished=true; clearTimeout(timer);
+      try{
+        const size=128,canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+        const ctx=canvas.getContext('2d'),iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,min=Math.min(iw,ih),sx=(iw-min)/2,sy=(ih-min)/2;
+        ctx.fillStyle='#111a22'; ctx.fillRect(0,0,size,size); ctx.drawImage(img,sx,sy,min,min,0,0,size,size);
+        currentUser.avatar=canvas.toDataURL('image/jpeg',0.8);
+        const ok=saveDB(); updateAvatarPreviewDom(); setAvatarStatus(ok?'✅ 头像上传成功':'⚠️ 已设置（存储受限）'); flushRemoteSave(); alert('头像上传成功');
+      }catch(err){ applyRawAvatar(raw); }
+    };
+    img.src=raw;
+  };
+  reader.readAsDataURL(file);
+}
+function applyRawAvatar(dataUrl){
+  try{ currentUser.avatar=dataUrl; const ok=saveDB(); updateAvatarPreviewDom(); setAvatarStatus(ok?'✅ 头像已设置':'⚠️ 已设置（存储受限）'); flushRemoteSave(); alert('头像已设置'); }
+  catch(err){ setAvatarStatus('❌ 保存失败：'+err.message); alert('保存头像失败：'+err.message); }
+}
+function applyAvatarUrl(){
+  const url=(document.getElementById('avatar-url')?.value||'').trim();
+  if(!url) return alert('请输入图片网址');
+  if(!/^https?:\/\//i.test(url)) return alert('网址需以 http:// 或 https:// 开头');
+  currentUser.avatar=url; const ok=saveDB(); updateAvatarPreviewDom(); setAvatarStatus(ok?'✅ 已使用网络图片':'⚠️ 已设置（存储受限）'); flushRemoteSave(); alert('已使用网络图片作为头像');
+}
+function saveProfile(){
+  const nick=document.getElementById('profile-nick').value.trim(),job=document.getElementById('profile-job').value.trim(),pwd=document.getElementById('profile-pwd').value.trim(),bio=document.getElementById('bio-input').value.trim();
+  if(!nick) return alert('名字不能为空');
+  if(!job) return alert('职业不能为空');
+  if(pwd&&pwd.length<3) return alert('密码至少 3 位');
+  currentUser.nickname=nick; currentUser.job=job; currentUser.title=job; currentUser.bio=bio; if(pwd) currentUser.password=pwd;
+  const uid=currentUser.id;
+  db.posts.forEach(p=>{ if(p.authorId===uid) p.authorName=nick; p.comments.forEach(c=>{ if(c.authorId===uid) c.authorName=nick; }); });
+  db.messages.forEach(m=>{ if(m.authorId===uid) m.authorName=nick; });
+  db.market.forEach(m=>{ if(m.sellerId===uid) m.sellerName=nick; });
+  db.playerTrades.forEach(pt=>{ if(pt.authorId===uid) pt.authorName=nick; });
+  db.wheelHistory.forEach(h=>{ if(h.authorId===uid) h.authorName=nick; });
+  const ok=saveDB(); flushRemoteSave(); renderProfile(); if(!ok) alert('资料已更新（本地存储受限）'); else alert('资料已保存');
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ============ 启动 ============ */
+(async function init(){
+  try{ localStorage.setItem('__test__','1'); localStorage.removeItem('__test__'); }catch(e){ storageBroken=true; }
+  setAuthMode('register');
+  const ready=document.getElementById('auth-ready');
+  if(ready){
+    if(ONLINE_MODE) ready.textContent='正在连接多人服务器…';
+    else if(storageBroken) ready.textContent='⚠️ 当前环境无法保存本地数据，请用手机浏览器打开';
+    else ready.textContent='✅ 单机模式（填入 Supabase 后多人联机）';
+  }
+  if(ONLINE_MODE){
+    try{
+      await initOnline();
+      if(ready) ready.textContent='✅ 多人联机已连接（Supabase）';
+    }catch(e){
+      if(ready) ready.textContent='⚠️ 连接失败，已退回本地模式：'+e.message;
+    }
+  }
+  const savedUid=store.get('forum_uid');
+  if(savedUid){
+    const u=db.users.find(x=>x.id===savedUid);
+    if(u){ currentUser=u; go('home'); return; }
+  }
+  go('auth');
+})();
+</script>
+</body>
+</html>
